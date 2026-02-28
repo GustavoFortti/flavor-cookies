@@ -1,0 +1,109 @@
+<div id="map" style="width:100%;height:600px;"></div>
+
+<script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+<script>
+  fetch("https://raw.githubusercontent.com/tbrugz/geodata-br/master/geojson/geojs-32-mun.json")
+    .then(r => r.json())
+    .then(geojson => {
+
+      // Dados de produção por município (exemplo - substitua pelos seus dados reais)
+      const producaoPorMunicipio = {
+        "3201308": 120, // Cachoeiro de Itapemirim
+        "3205002": 95,  // Serra
+        "3205309": 85,  // Vitória
+        "3202405": 78,  // Guarapari
+        "3201209": 65,  // Cariacica
+        "3204500": 55,  // São Mateus
+        "3201605": 50,  // Colatina
+        "3203205": 45,  // Linhares
+        "3205200": 40,  // Vila Velha
+        "3202108": 35   // Fundão
+      };
+
+      // Criar array de valores para cada município
+      const ids = geojson.features.map(f => f.properties.id);
+      const valores = ids.map(id => producaoPorMunicipio[id] || 0);
+
+      // Mapa choropleth com paleta verde
+      const mapaES = {
+        type: "choroplethmapbox",
+        geojson: geojson,
+        locations: ids,
+        z: valores,
+        featureidkey: "properties.id",
+        name: "Produção ES",  // Nome mais descritivo (opcional)
+        showlegend: false,     // Remove da legenda
+        colorscale: [
+          [0, "#e8f5e9"],
+          [0.2, "#c8e6c9"],
+          [0.4, "#a5d6a7"],
+          [0.6, "#66bb6a"],
+          [0.8, "#43a047"],
+          [1, "#2e7d32"]
+        ],
+        marker: {
+          line: { color: "#ffffff", width: 1 }
+        },
+        colorbar: {
+          title: "Toneladas/ano",
+          thickness: 20,
+          len: 0.7,
+          x: 1.02,
+          tickfont: { size: 12 }
+        },
+        hovertemplate: "<b>%{location}</b><br>" +
+          "Produção: %{z} t/ano<br>" +
+          "<extra></extra>"
+      };
+
+      // Marcadores das regiões com valores totalizados
+      const regioes = [
+        { nome: "Região Norte", lat: -18.3, lon: -40.1, valor: 150 },
+        { nome: "Região Central", lat: -19.4, lon: -40.5, valor: 285 },
+        { nome: "Região Sul", lat: -20.6, lon: -41.1, valor: 198 }
+      ];
+
+      const marcadores = {
+        type: "scattermapbox",
+        mode: "markers+text",
+        lat: regioes.map(r => r.lat),
+        lon: regioes.map(r => r.lon),
+        text: regioes.map(r => `${r.nome}<br><b>${r.valor} t/ano</b>`),
+        textposition: "top center",
+        textfont: {
+          size: 13,
+          color: "#1b5e20",  // Verde escuro para texto
+          family: "Arial Black, sans-serif"
+        },
+        marker: {
+          size: 15,
+          color: "#2e7d32",  // Verde escuro para os marcadores
+          symbol: "circle"
+        },
+        hovertemplate: "<b>%{text}</b><extra></extra>"
+      };
+
+      // Layout do mapa
+      const layout = {
+        mapbox: {
+          style: "carto-positron",
+          center: { lat: -19.5, lon: -40.5 },
+          zoom: 6.5,
+        },
+        margin: { t: 0, b: 0, l: 0, r: 0 },
+        showlegend: false  // Desativa a legenda completamente
+      };
+
+      // Configurações
+      const config = {
+        responsive: true,
+        displayModeBar: true,
+        displaylogo: false,
+        modeBarButtonsToRemove: ['lasso2d', 'select2d']
+      };
+
+      Plotly.newPlot("map", [mapaES, marcadores], layout, config);
+
+    })
+    .catch(err => console.error("Erro ao carregar GeoJSON:", err));
+</script>
